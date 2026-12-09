@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Market Cost • Console Opérateur &amp; Administration</title>
+<style>
+  :root {
+    --bg:#EEF2F7; --card:#FFFFFF; --ink:#0E2244; --muted:#5B6D8B; --line:#D5DFEE;
+    --navy:#0A1B38; --blue:#1456D9; --blue-soft:#E6EEFC; --gold:#FFC21A;
+    --red:#B42318; --red-soft:#FEE4E2; --green:#027A48; --green-soft:#DCFAE6;
+    --amber:#9A5B00; --amber-soft:#FEF0C7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--navy); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid #1C345E; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.2px; }
+  .env-pill { background:#16315E; color:#A8C5FA; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid #284A82; }
+  header .spacer { flex:1; }
+  header small { color:#B6C8E8; font-size:12px; }
+  main { max-width:1240px; margin:0 auto; padding:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .grid-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi .lbl { font-size:12px; color:var(--muted); font-weight:600; }
+  .kpi .val { font-size:22px; font-weight:800; margin-top:4px; color:var(--ink); }
+  .kpi .sub { font-size:11px; color:var(--muted); margin-top:3px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .toolbar > * { flex:1 1 180px; }
+  .toolbar .fixed { flex:0 0 auto; }
+  input, select, textarea { padding:9px 11px; border:1px solid var(--line); border-radius:9px; font-size:14px; width:100%; background:#fff; color:var(--ink); font-family:inherit; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #9FC0FA; border-color:var(--blue); }
+  button { padding:8px 12px; border:0; border-radius:9px; background:var(--blue); color:#fff; font-weight:600; cursor:pointer; font-size:13px; }
+  button.alt { background:var(--blue-soft); color:var(--ink); }
+  button.warn { background:var(--red); color:#fff; }
+  button.okbtn { background:var(--green); color:#fff; }
+  button.gold { background:var(--gold); color:#0A1B38; }
+  button.sm { padding:6px 10px; font-size:12px; border-radius:7px; }
+  button:disabled { opacity:.48; cursor:not-allowed; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  .tabs button { background:var(--blue-soft); color:var(--ink); }
+  .tabs button.on { background:var(--navy); color:#fff; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; }
+  .row > .info { flex:1; min-width:260px; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--blue-soft); color:var(--ink); margin-right:5px; margin-bottom:3px; }
+  .tag.ok { background:var(--green-soft); color:var(--green); }
+  .tag.bad { background:var(--red-soft); color:var(--red); }
+  .tag.gold { background:var(--amber-soft); color:var(--amber); }
+  .tag.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:600; }
+  .muted { color:var(--muted); font-size:13px; }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .thumb { width:58px; height:58px; border-radius:9px; object-fit:cover; border:1px solid var(--line); background:#F1F5FB; flex:0 0 auto; }
+  .audit-log { max-height:240px; overflow:auto; background:#0B1528; color:#D8E4FA; border-radius:10px; padding:10px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.5; }
+  .audit-line { padding:2px 0; border-bottom:1px solid rgba(255,255,255,.06); }
+  .audit-line:last-child { border-bottom:0; }
+  dialog { border:1px solid var(--line); border-radius:14px; padding:0; max-width:680px; width:94%; box-shadow:0 20px 50px rgba(10,27,56,.25); }
+  dialog::backdrop { background:rgba(10,27,56,.45); }
+  .dlg-head { background:var(--navy); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+  .dlg-body { padding:18px; }
+  .dlg-foot { padding:12px 18px; background:#F8FAFD; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px; }
+  #msg { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:10px; display:none; max-width:92%; z-index:50; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.22); }
+  .hide { display:none !important; }
+  code { background:var(--blue-soft); padding:2px 6px; border-radius:6px; word-break:break-all; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Market Cost • Console Opérateur</h1>
+  <span class="env-pill">v2.9500 • PROD</span>
+  <span class="spacer"></span>
+  <small id="who"></small>
+  <button class="alt sm hide" id="reloadAll">Actualiser</button>
+  <button class="alt sm hide" id="logout">Déconnexion</button>
+</header>
+
+<main>
+  <section id="login" class="card" style="max-width:420px;margin:36px auto">
+    <h2 style="margin-top:0">Connexion opérateur</h2>
+    <p class="muted">Authentification réservée aux comptes autorisés dans <code>admins/{uid}</code>.</p>
+    <p><input id="email" type="email" placeholder="E-mail administrateur" autocomplete="username"></p>
+    <p><input id="pass" type="password" placeholder="Mot de passe" autocomplete="current-password"></p>
+    <button id="go" style="width:100%">SE CONNECTER</button>
+    <p id="loginErr" class="muted" style="color:var(--red)"></p>
+  </section>
+
+  <section id="denied" class="card hide">
+    <h2 style="margin-top:0">Accès opérateur refusé</h2>
+    <p>Ce compte n’est pas enregistré dans la collection <code>admins</code> de Firestore. Identifiant UID :</p>
+    <p><code id="myUid"></code></p>
+    <p class="muted">Créez le document <code>admins/&lt;UID&gt;</code> avec <code>{ "role": "admin" }</code>, puis rechargez la console.</p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="grid-kpis" id="kpiBar"></div>
+
+    <div class="tabs">
+      <button data-tab="sellers" class="on">Boutiques &amp; Vendeurs</button>
+      <button data-tab="catalog">Catalogue &amp; Prix</button>
+      <button data-tab="orders">Commandes</button>
+      <button data-tab="reports">Signalements produits</button>
+      <button data-tab="users">Comptes &amp; Bans</button>
+      <button data-tab="system">Serveur, Zones &amp; Journal</button>
+    </div>
+
+    <!-- TAB 1: VENDEURS -->
+    <div id="tab-sellers">
+      <div class="card">
+        <div class="toolbar">
+          <input id="sSearch" placeholder="Rechercher boutique, vendeur, ville, pays, devise, téléphone, UID">
+          <select id="sCountry"><option value="">Tous pays</option></select>
+          <select id="sCity"><option value="">Toutes villes</option></select>
+          <select id="sStatus">
+            <option value="">Tous statuts</option>
+            <option value="active">Actifs</option>
+            <option value="suspended">Suspendus</option>
+            <option value="verified">Vérifiés</option>
+          </select>
+          <button class="alt fixed" id="sExport">Exporter JSON</button>
+        </div>
+      </div>
+      <div id="sellersList"></div>
+    </div>
+
+    <!-- TAB 2: CATALOGUE -->
+    <div id="tab-catalog" class="hide">
+      <div class="card">
+        <div class="toolbar">
+          <input id="pSearch" placeholder="Rechercher article, catégorie, ville, pays ou vendeur">
+          <select id="pCountry"><option value="">Tous pays</option></select>
+          <select id="pCity"><option value="">Toutes villes</option></select>
+          <select id="pPub">
+            <option value="">Tous états</option>
+            <option value="pub">Publiés</option>
+            <option value="unpub">Masqués / Non publiés</option>
+            <option value="wholesale">Avec prix de gros</option>
+          </select>
+        </div>
+      </div>
+      <div id="productsList"></div>
+    </div>
+
+    <!-- TAB 3: COMMANDES -->
+    <div id="tab-orders" class="hide">
+      <div class="card">
+        <div class="toolbar">
+          <input id="oSearch" placeholder="Rechercher client, vendeur, produit ou identifiant commande">
+          <select id="oStatus">
+            <option value="">Tous statuts</option>
+            <option value="pending">En attente</option>
+            <option value="accepted">Acceptée</option>
+            <option value="delivered">Livrée</option>
+            <option value="rejected">Refusée / Annulée</option>
+          </select>
+        </div>
+      </div>
+      <div id="ordersList"></div>
+    </div>
+
+    <!-- TAB 4: SIGNALEMENTS PRODUITS -->
+    <div id="tab-reports" class="hide">
+      <div id="reportsList"></div>
+    </div>
+
+    <!-- TAB 5: COMPTES & BANS -->
+    <div id="tab-users" class="hide">
+      <div class="card">
+        <div class="toolbar">
+          <input id="uBanInput" placeholder="UID ou identifiant de compte à bannir / vérifier">
+          <input id="uBanReason" placeholder="Motif (ex. fraude, contrefaçon, abus)">
+          <button class="warn fixed" id="uBanAdd">Bannir UID</button>
+          <button class="gold fixed" id="uVerifyAdd">Vérifier UID</button>
+        </div>
+      </div>
+      <div id="usersList"></div>
+    </div>
+
+    <!-- TAB 6: SERVEUR, ZONES & JOURNAL -->
+    <div id="tab-system" class="hide">
+      <div class="card">
+        <h3 style="margin-top:0">Paramètres globaux de plateforme (<code>config/public</code>)</h3>
+        <div class="toolbar" style="margin-bottom:10px">
+          <select id="cfgDefaultCurrency">
+            <option value="FCFA">FCFA (XAF / XOF)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="NGN">NGN (₦)</option>
+            <option value="KES">KES (KSh)</option>
+            <option value="ZAR">ZAR (R)</option>
+            <option value="MAD">MAD</option>
+          </select>
+          <input id="cfgAnnouncement" placeholder="Message système / maintenance optionnel (vide = aucun)">
+          <button class="okbtn fixed" id="cfgSave">Enregistrer config</button>
+        </div>
+        <div class="muted">Listes actives dans <code>config/public</code> : <span id="cfgCounts" class="mono"></span></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Journal d’exploitation de la session (Audit Trail)</h3>
+        <div class="audit-log" id="auditLog"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="editDlg">
+  <div class="dlg-head">
+    <strong id="dlgTitle">Édition</strong>
+    <button class="alt sm" id="dlgClose">Fermer</button>
+  </div>
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-foot">
+    <button class="alt" id="dlgCancel">Annuler</button>
+    <button id="dlgSave">Enregistrer</button>
+  </div>
+</dialog>
+
+<div id="msg"></div>
+
+<script type="module">
+const firebaseConfig = {
+  apiKey: "AIzaSyD17MW0JyHaubzE1SJ3OJ-zRAuv39sqeMg",
+  authDomain: "market-cost-kotlin.firebaseapp.com",
+  projectId: "market-cost-kotlin",
+  storageBucket: "market-cost-kotlin.firebasestorage.app",
+  messagingSenderId: "541922536834",
+  appId: "1:541922536834:web:b60bf369142a4e6540739b"
+};
+
+const SDK = (window.__SDK_BASE__ || "https://www.gstatic.com/firebasejs/10.12.2/");
+const { initializeApp } = await import(SDK + "firebase-app.js");
+const { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import(SDK + "firebase-auth.js");
+const {
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  query, where, limit, writeBatch, arrayUnion, arrayRemove, serverTimestamp
+} = await import(SDK + "firebase-firestore.js");
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  config: { verified: [], blocked: [], defaultCurrency: "FCFA", announcement: "" },
+  sellers: [],
+  products: [],
+  orders: [],
+  reports: [],
+  userReports: [],
+  bans: new Set(),
+  audit: [],
+  activeTab: "sellers",
+  dlgSaveFn: null
+};
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "onclick") e.onclick = v;
+    else if (k === "style") e.setAttribute("style", v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) {
+    if (k === null || k === undefined || k === false) continue;
+    e.append(k && k.nodeType ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+
+function toast(t) {
+  const m = $("msg");
+  m.textContent = t;
+  m.style.display = "block";
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { m.style.display = "none"; }, 3600);
+}
+
+function logAudit(action, detail) {
+  const ts = new Date().toLocaleTimeString("fr-FR");
+  const actor = auth.currentUser?.email || auth.currentUser?.uid || "opérateur";
+  state.audit.unshift(`[${ts}] (${actor}) ${action} — ${detail}`);
+  state.audit = state.audit.slice(0, 120);
+  renderAudit();
+}
+
+function renderAudit() {
+  const box = $("auditLog");
+  if (!box) return;
+  box.replaceChildren();
+  if (!state.audit.length) {
+    box.append(el("div", { class: "audit-line" }, "Aucune opération enregistrée durant cette session."));
+    return;
+  }
+  for (const line of state.audit) box.append(el("div", { class: "audit-line" }, line));
+}
+
+function fmtDate(v) {
+  const t = ms(v);
+  return t ? new Date(t).toLocaleDateString("fr-FR") : "—";
+}
+function ms(v) {
+  if (!v) return 0;
+  if (typeof v === "number") return v;
+  if (v.toMillis) return v.toMillis();
+  if (v.toDate) return v.toDate().getTime();
+  return 0;
+}
+function fmtMoney(amount, cur) {
+  const n = Number(amount || 0);
+  const c = (cur || state.config.defaultCurrency || "FCFA").trim();
+  return `${n.toLocaleString("fr-FR")} ${c}`.trim();
+}
+function frErr(e) {
+  const c = (e && e.code) || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Identifiants invalides.";
+  if (c.includes("permission-denied")) return "Refusé par Firestore Rules : vérifiez vos droits d’administrateur.";
+  if (c.includes("network")) return "Erreur réseau.";
+  return `Erreur (${c || "inconnue"}).`;
+}
+
+function openDialog(title, fields, onSave) {
+  $("dlgTitle").textContent = title;
+  const body = $("dlgBody");
+  body.replaceChildren();
+  const inputs = {};
+  for (const f of fields) {
+    const inp = f.type === "textarea" ? el("textarea", { rows: "3" }) : el("input", { type: f.type || "text", value: f.value ?? "" });
+    if (f.type === "textarea") inp.value = f.value ?? "";
+    inputs[f.key] = inp;
+    body.append(el("div", { style: "margin-bottom:10px" },
+      el("label", { class: "muted", style: "display:block;margin-bottom:4px;font-weight:600" }, f.label),
+      inp
+    ));
+  }
+  state.dlgSaveFn = async () => {
+    const out = {};
+    for (const [k, node] of Object.entries(inputs)) out[k] = node.value;
+    await onSave(out);
+    $("editDlg").close();
+  };
+  $("editDlg").showModal();
+}
+$("dlgClose").onclick = () => $("editDlg").close();
+$("dlgCancel").onclick = () => $("editDlg").close();
+$("dlgSave").onclick = async () => { if (state.dlgSaveFn) await state.dlgSaveFn(); };
+
+async function loadAll() {
+  const cfgSnap = await getDoc(doc(db, "config", "public"));
+  const cd = cfgSnap.exists() ? cfgSnap.data() : {};
+  state.config = {
+    verified: Array.isArray(cd.verified) ? cd.verified : [],
+    blocked: Array.isArray(cd.blocked) ? cd.blocked : [],
+    defaultCurrency: cd.defaultCurrency || "FCFA",
+    announcement: cd.announcement || ""
+  };
+  $("cfgDefaultCurrency").value = state.config.defaultCurrency;
+  $("cfgAnnouncement").value = state.config.announcement;
+
+  const [sSnap, pSnap, oSnap, rSnap, urSnap, bSnap] = await Promise.all([
+    getDocs(query(collection(db, "sellers"), limit(500))),
+    getDocs(query(collection(db, "products"), limit(600))),
+    getDocs(query(collection(db, "orders"), limit(400))),
+    getDocs(query(collection(db, "reports"), limit(300))),
+    getDocs(query(collection(db, "userReports"), limit(500))),
+    getDocs(query(collection(db, "bans"), limit(500)))
+  ]);
+
+  state.sellers = sSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (a.shop || a.name || "").localeCompare(b.shop || b.name || "", "fr"));
+  state.products = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => ms(b.updatedAt || b.createdAt) - ms(a.updatedAt || a.createdAt));
+  state.orders = oSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  state.reports = rSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  state.userReports = urSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  state.bans = new Set(bSnap.docs.map((d) => d.id));
+
+  renderKpis();
+  populateLocationFilters();
+  renderSellers();
+  renderProducts();
+  renderOrders();
+  renderReports();
+  renderUsers();
+  renderSystemMeta();
+}
+
+function renderKpis() {
+  const pubCount = state.products.filter((p) => p.published !== false).length;
+  const openOrders = state.orders.filter((o) => !["delivered", "rejected", "cancelled"].includes((o.status || "").toLowerCase())).length;
+  const suspendedCount = state.sellers.filter((s) => !!s.suspended).length;
+  const bar = $("kpiBar");
+  bar.replaceChildren(
+    kpiCard("Boutiques / Vendeurs", state.sellers.length, `${state.config.verified.length} vérifié(s) • ${suspendedCount} suspendu(s)`),
+    kpiCard("Produits catalogue", state.products.length, `${pubCount} publié(s) en ligne`),
+    kpiCard("Commandes", state.orders.length, `${openOrders} active(s) à traiter`),
+    kpiCard("Signalements", state.reports.length + state.userReports.length, `${state.reports.length} produit • ${state.userReports.length} compte`),
+    kpiCard("Comptes bannis", state.bans.size, `${state.config.blocked.length} bloqué(s) config`)
+  );
+}
+function kpiCard(label, val, sub) {
+  return el("div", { class: "kpi" },
+    el("div", { class: "lbl" }, label),
+    el("div", { class: "val" }, String(val)),
+    el("div", { class: "sub" }, sub)
+  );
+}
+
+function populateLocationFilters() {
+  const countries = new Set();
+  const cities = new Set();
+  for (const s of state.sellers) {
+    if (s.country) countries.add(String(s.country).trim());
+    if (s.city) cities.add(String(s.city).trim());
+  }
+  for (const p of state.products) {
+    if (p.country) countries.add(String(p.country).trim());
+    if (p.city) cities.add(String(p.city).trim());
+  }
+  const cSorted = [...countries].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+  const ciSorted = [...cities].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+
+  fillSelect($("sCountry"), "Tous pays", cSorted);
+  fillSelect($("pCountry"), "Tous pays", cSorted);
+  fillSelect($("sCity"), "Toutes villes", ciSorted);
+  fillSelect($("pCity"), "Toutes villes", ciSorted);
+}
+function fillSelect(sel, defaultLabel, items) {
+  const prev = sel.value;
+  sel.replaceChildren(el("option", { value: "" }, defaultLabel));
+  for (const it of items) sel.append(el("option", { value: it }, it));
+  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+}
+
+/* --- VENDEURS --- */
+function renderSellers() {
+  const q = $("sSearch").value.trim().toLowerCase();
+  const cFilter = $("sCountry").value;
+  const ciFilter = $("sCity").value;
+  const stFilter = $("sStatus").value;
+  const box = $("sellersList");
+  box.replaceChildren();
+
+  const list = state.sellers.filter((s) => {
+    const verified = state.config.verified.includes(s.id);
+    if (cFilter && String(s.country || "").toLowerCase() !== cFilter.toLowerCase()) return false;
+    if (ciFilter && String(s.city || "").toLowerCase() !== ciFilter.toLowerCase()) return false;
+    if (stFilter === "active" && s.suspended) return false;
+    if (stFilter === "suspended" && !s.suspended) return false;
+    if (stFilter === "verified" && !verified) return false;
+    if (!q) return true;
+    return [s.shop, s.name, s.city, s.country, s.currency, s.deliveryZone, s.phone, s.email, s.id]
+      .join(" ").toLowerCase().includes(q);
+  });
+
+  box.append(el("div", { class: "card" }, el("b", {}, `${list.length} vendeur(s) affiché(s)`)));
+  if (!list.length) { box.append(el("div", { class: "card muted" }, "Aucun vendeur correspondant.")); return; }
+
+  for (const s of list) {
+    const verified = state.config.verified.includes(s.id);
+    const loc = [s.city, s.country].filter(Boolean).join(" • ") || "Localisation non renseignée";
+    const prodCount = state.products.filter((p) => (p.sellerId || p.ownerId) === s.id).length;
+
+    box.append(el("div", { class: "card" }, el("div", { class: "row" },
+      el("div", { class: "info" },
+        el("div", { style: "font-weight:700;font-size:16px" }, s.shop || s.name || "(Boutique sans nom)"),
+        el("div", { class: "muted" }, [s.name, s.phone, s.email].filter(Boolean).join(" • ")),
+        el("div", { class: "muted", style: "margin-top:3px" },
+          `Lieu : ${loc} • Devise : ${s.currency || state.config.defaultCurrency} • Zone : ${s.deliveryZone || "Standard"} • ${prodCount} article(s)`
+        ),
+        el("div", { style: "margin-top:6px" },
+          el("span", { class: "tag " + (s.suspended ? "bad" : "ok") }, s.suspended ? "Suspendu" : "Actif"),
+          verified ? el("span", { class: "tag gold" }, "Vérifié") : "",
+          el("span", { class: "tag mono" }, s.id)
+        ),
+        el("div", { class: "muted" }, `Inscrit le ${fmtDate(s.trialStart || s.createdAt)}`)
+      ),
+      el("div", { class: "acts" },
+        el("button", { class: "alt sm", onclick: () => editSellerModal(s) }, "Modifier"),
+        el("button", { class: "gold sm", onclick: () => toggleVerified(s.id) }, verified ? "Retirer badge" : "Vérifier"),
+        el("button", { class: s.suspended ? "okbtn sm" : "warn sm", onclick: () => toggleSuspendSeller(s) }, s.suspended ? "Réactiver" : "Suspendre")
+      )
+    )));
+  }
+}
+
+function editSellerModal(s) {
+  openDialog(`Modifier boutique : ${s.shop || s.name || s.id}`, [
+    { key: "shop", label: "Nom de la boutique", value: s.shop || "" },
+    { key: "name", label: "Nom du vendeur", value: s.name || "" },
+    { key: "city", label: "Ville", value: s.city || "" },
+    { key: "country", label: "Pays", value: s.country || "" },
+    { key: "currency", label: "Devise (ex. FCFA, USD, EUR)", value: s.currency || state.config.defaultCurrency },
+    { key: "deliveryZone", label: "Zone de livraison", value: s.deliveryZone || "" },
+    { key: "phone", label: "Téléphone / WhatsApp", value: s.phone || "" }
+  ], async (val) => {
+    const patch = {
+      shop: val.shop.trim(),
+      name: val.name.trim(),
+      city: val.city.trim(),
+      country: val.country.trim(),
+      currency: (val.currency || state.config.defaultCurrency).trim().toUpperCase(),
+      deliveryZone: val.deliveryZone.trim(),
+      phone: val.phone.trim(),
+      updatedAt: serverTimestamp()
+    };
+    await updateDoc(doc(db, "sellers", s.id), patch);
+    Object.assign(s, patch);
+    logAudit("MODIF_VENDEUR", `${s.id} (${patch.shop || patch.name})`);
+    toast("Profil vendeur mis à jour.");
+    populateLocationFilters();
+    renderSellers();
+    renderKpis();
+  });
+}
+
+async function toggleVerified(uid) {
+  const on = !state.config.verified.includes(uid);
+  try {
+    await setDoc(doc(db, "config", "public"), { verified: on ? arrayUnion(uid) : arrayRemove(uid) }, { merge: true });
+    state.config.verified = on ? [...state.config.verified, uid] : state.config.verified.filter((x) => x !== uid);
+    logAudit(on ? "BADGE_VERIFIE" : "BADGE_RETIRE", uid);
+    toast(on ? "Badge vérifié attribué." : "Badge vérifié retiré.");
+    renderSellers();
+    renderKpis();
+    renderSystemMeta();
+  } catch (e) { toast(frErr(e)); }
+}
+
+async function unpublishSellerProducts(uid) {
+  const snap = await getDocs(query(collection(db, "products"), where("sellerId", "==", uid), where("published", "==", true)));
+  let n = 0;
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const b = writeBatch(db);
+    snap.docs.slice(i, i + 400).forEach((d) => { b.update(d.ref, { published: false, moderated: true, updatedAt: serverTimestamp() }); n++; });
+    await b.commit();
+  }
+  for (const p of state.products) {
+    if ((p.sellerId || p.ownerId) === uid) { p.published = false; p.moderated = true; }
+  }
+  return n;
+}
+
+async function toggleSuspendSeller(s) {
+  const on = !s.suspended;
+  if (on && !confirm(`Suspendre ${s.shop || s.name || s.id} et retirer ses produits du catalogue ?`)) return;
+  try {
+    await updateDoc(doc(db, "sellers", s.id), { suspended: on, updatedAt: serverTimestamp() });
+    await setDoc(doc(db, "config", "public"), { blocked: on ? arrayUnion(s.id) : arrayRemove(s.id) }, { merge: true });
+    state.config.blocked = on ? [...state.config.blocked, s.id] : state.config.blocked.filter((x) => x !== s.id);
+    s.suspended = on;
+    let removed = 0;
+    if (on) removed = await unpublishSellerProducts(s.id);
+    logAudit(on ? "SUSPEND_VENDEUR" : "REACTIVE_VENDEUR", `${s.id} (${removed} produit(s) masqué(s))`);
+    toast(on ? `Vendeur suspendu (${removed} produit(s) retiré(s)).` : "Vendeur réactivé.");
+    renderSellers();
+    renderProducts();
+    renderKpis();
+    renderSystemMeta();
+  } catch (e) { toast(frErr(e)); }
+}
+
+function exportSellersJson() {
+  const blob = new Blob([JSON.stringify(state.sellers, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `market-cost-sellers-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  logAudit("EXPORT_VENDEURS", `${state.sellers.length} fiche(s)`);
+}
+
+/* --- CATALOGUE --- */
+function renderProducts() {
+  const q = $("pSearch").value.trim().toLowerCase();
+  const cFilter = $("pCountry").value;
+  const ciFilter = $("pCity").value;
+  const pubFilter = $("pPub").value;
+  const box = $("productsList");
+  box.replaceChildren();
+
+  const list = state.products.filter((p) => {
+    const isPub = p.published !== false;
+    const hasWholesale = Number(p.wholesale || 0) > 0 && Number(p.minQty || 0) > 0;
+    if (cFilter && String(p.country || "").toLowerCase() !== cFilter.toLowerCase()) return false;
+    if (ciFilter && String(p.city || "").toLowerCase() !== ciFilter.toLowerCase()) return false;
+    if (pubFilter === "pub" && !isPub) return false;
+    if (pubFilter === "unpub" && isPub) return false;
+    if (pubFilter === "wholesale" && !hasWholesale) return false;
+    if (!q) return true;
+    return [p.name, p.category, p.city, p.country, p.shopName, p.sellerName, p.sellerId, p.id]
+      .join(" ").toLowerCase().includes(q);
+  });
+
+  box.append(el("div", { class: "card" }, el("b", {}, `${list.length} produit(s) affiché(s)`)));
+  if (!list.length) { box.append(el("div", { class: "card muted" }, "Aucun produit trouvé.")); return; }
+
+  for (const p of list) {
+    const isPub = p.published !== false;
+    const imgSrc = p.photo && (p.photo.startsWith("http") || p.photo.startsWith("data:image"))
+      ? p.photo
+      : (p.photo ? "data:image/jpeg;base64," + p.photo : "");
+    const thumb = imgSrc ? el("img", { class: "thumb", src: imgSrc, alt: p.name || "Produit" }) : el("div", { class: "thumb" });
+
+    box.append(el("div", { class: "card" }, el("div", { class: "row" },
+      thumb,
+      el("div", { class: "info" },
+        el("div", { style: "font-weight:700;font-size:15px" }, p.name || "(Article sans nom)"),
+        el("div", { class: "muted" },
+          `Prix : ${fmtMoney(p.sell, p.currency)} • Stock : ${p.qty ?? 0} • Catégorie : ${p.category || "—"}`
+        ),
+        el("div", { class: "muted" },
+          `Lieu : ${[p.city, p.country].filter(Boolean).join(" • ") || "—"} • Boutique : ${p.shopName || p.sellerName || p.sellerId || "—"}`
+        ),
+        el("div", { style: "margin-top:5px" },
+          el("span", { class: "tag " + (isPub ? "ok" : "bad") }, isPub ? "Publié" : "Masqué"),
+          Number(p.wholesale || 0) > 0 ? el("span", { class: "tag gold" }, `Gros dès ${p.minQty || 1} : ${fmtMoney(p.wholesale, p.currency)}`) : "",
+          el("span", { class: "tag mono" }, p.id)
+        )
+      ),
+      el("div", { class: "acts" },
+        el("button", { class: "alt sm", onclick: () => editProductModal(p) }, "Éditer"),
+        el("button", { class: isPub ? "alt sm" : "okbtn sm", onclick: () => togglePublishProduct(p) }, isPub ? "Masquer" : "Publier"),
+        el("button", { class: "warn sm", onclick: () => deleteProductDoc(p) }, "Supprimer")
+      )
+    )));
+  }
+}
+
+function editProductModal(p) {
+  openDialog(`Éditer article : ${p.name || p.id}`, [
+    { key: "name", label: "Nom du produit", value: p.name || "" },
+    { key: "sell", label: "Prix unitaire", type: "number", value: String(p.sell ?? 0) },
+    { key: "wholesale", label: "Prix de gros (0 = désactivé)", type: "number", value: String(p.wholesale ?? 0) },
+    { key: "minQty", label: "Quantité min. gros", type: "number", value: String(p.minQty ?? 0) },
+    { key: "qty", label: "Stock disponible", type: "number", value: String(p.qty ?? 0) },
+    { key: "currency", label: "Devise", value: p.currency || state.config.defaultCurrency },
+    { key: "city", label: "Ville", value: p.city || "" },
+    { key: "country", label: "Pays", value: p.country || "" }
+  ], async (val) => {
+    const patch = {
+      name: val.name.trim(),
+      sell: Math.max(0, Number(val.sell || 0)),
+      wholesale: Math.max(0, Number(val.wholesale || 0)),
+      minQty: Math.max(0, parseInt(val.minQty || "0", 10) || 0),
+      qty: Math.max(0, parseInt(val.qty || "0", 10) || 0),
+      currency: (val.currency || state.config.defaultCurrency).trim().toUpperCase(),
+      city: val.city.trim(),
+      country: val.country.trim(),
+      updatedAt: serverTimestamp()
+    };
+    await updateDoc(doc(db, "products", p.id), patch);
+    Object.assign(p, patch);
+    logAudit("MODIF_PRODUIT", `${p.id} (${patch.name})`);
+    toast("Produit mis à jour.");
+    populateLocationFilters();
+    renderProducts();
+    renderKpis();
+  });
+}
+
+async function togglePublishProduct(p) {
+  const next = !(p.published !== false);
+  try {
+    await updateDoc(doc(db, "products", p.id), { published: next, moderated: !next, updatedAt: serverTimestamp() });
+    p.published = next;
+    p.moderated = !next;
+    logAudit(next ? "PUBLIER_PRODUIT" : "MASQUER_PRODUIT", `${p.id} (${p.name || ""})`);
+    toast(next ? "Produit publié." : "Produit masqué.");
+    renderProducts();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+async function deleteProductDoc(p) {
+  if (!confirm(`Supprimer définitivement le produit "${p.name || p.id}" de Firestore ?`)) return;
+  try {
+    await deleteDoc(doc(db, "products", p.id));
+    state.products = state.products.filter((x) => x.id !== p.id);
+    logAudit("SUPPR_PRODUIT", `${p.id} (${p.name || ""})`);
+    toast("Produit supprimé.");
+    renderProducts();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+/* --- COMMANDES --- */
+function renderOrders() {
+  const q = $("oSearch").value.trim().toLowerCase();
+  const st = $("oStatus").value;
+  const box = $("ordersList");
+  box.replaceChildren();
+
+  const list = state.orders.filter((o) => {
+    const curSt = String(o.status || "pending").toLowerCase();
+    if (st && curSt !== st) return false;
+    if (!q) return true;
+    return [o.id, o.customerName, o.customerPhone, o.sellerName, o.shopName, o.productName, o.sellerId, o.customerId]
+      .join(" ").toLowerCase().includes(q);
+  });
+
+  box.append(el("div", { class: "card" }, el("b", {}, `${list.length} commande(s)`)));
+  if (!list.length) { box.append(el("div", { class: "card muted" }, "Aucune commande.")); return; }
+
+  for (const o of list) {
+    const curSt = String(o.status || "pending").toLowerCase();
+    const badgeCls = curSt === "delivered" || curSt === "accepted" ? "ok" : (curSt === "rejected" || curSt === "cancelled" ? "bad" : "gold");
+
+    box.append(el("div", { class: "card" }, el("div", { class: "row" },
+      el("div", { class: "info" },
+        el("div", { style: "font-weight:700" }, `${o.productName || "Commande"} × ${o.qty || 1} — ${fmtMoney(o.total || o.amount, o.currency)}`),
+        el("div", { class: "muted" },
+          `Client : ${o.customerName || o.customerId || "—"} (${o.customerPhone || "—"}) • Vendeur : ${o.shopName || o.sellerName || o.sellerId || "—"}`
+        ),
+        el("div", { style: "margin-top:5px" },
+          el("span", { class: "tag " + badgeCls }, curSt.toUpperCase()),
+          el("span", { class: "tag mono" }, o.id),
+          el("span", { class: "muted" }, fmtDate(o.createdAt))
+        )
+      ),
+      el("div", { class: "acts" },
+        el("button", { class: "alt sm", onclick: () => setOrderStatus(o, "accepted") }, "Accepter"),
+        el("button", { class: "okbtn sm", onclick: () => setOrderStatus(o, "delivered") }, "Livrée"),
+        el("button", { class: "warn sm", onclick: () => setOrderStatus(o, "rejected") }, "Refuser")
+      )
+    )));
+  }
+}
+
+async function setOrderStatus(o, nextStatus) {
+  try {
+    await updateDoc(doc(db, "orders", o.id), { status: nextStatus, updatedAt: serverTimestamp() });
+    o.status = nextStatus;
+    logAudit("STATUT_COMMANDE", `${o.id} -> ${nextStatus}`);
+    toast(`Commande marquée : ${nextStatus}.`);
+    renderOrders();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+/* --- SIGNALEMENTS PRODUITS --- */
+function renderReports() {
+  const labels = { forbidden: "Produit interdit", scam: "Arnaque", fake: "Faux", other: "Autre" };
+  const box = $("reportsList");
+  box.replaceChildren();
+  if (!state.reports.length) { box.append(el("div", { class: "card muted" }, "Aucun signalement produit.")); return; }
+
+  for (const r of state.reports) {
+    box.append(el("div", { class: "card" }, el("div", { class: "row" },
+      el("div", { class: "info" },
+        el("div", { style: "font-weight:700" }, r.productName || "(Produit signalé)"),
+        el("div", { style: "margin:4px 0" }, el("span", { class: "tag bad" }, labels[r.reason] || r.reason || "Signalement")),
+        el("div", { class: "muted" }, `Date : ${fmtDate(r.createdAt)} • Vendeur : ${r.sellerId || "—"} • Produit : ${r.productId || "—"}`)
+      ),
+      el("div", { class: "acts" },
+        el("button", { class: "warn sm", onclick: () => hideReportedProduct(r) }, "Masquer produit"),
+        el("button", { class: "alt sm", onclick: () => dismissReport(r, false) }, "Classer")
+      )
+    )));
+  }
+}
+
+async function hideReportedProduct(r) {
+  try {
+    if (r.productId) {
+      await updateDoc(doc(db, "products", r.productId), { published: false, moderated: true, updatedAt: serverTimestamp() });
+      const localP = state.products.find((x) => x.id === r.productId);
+      if (localP) { localP.published = false; localP.moderated = true; }
+    }
+    logAudit("MASQUER_SIGNALEMENT", `produit ${r.productId || r.id}`);
+    toast("Produit masqué.");
+    await dismissReport(r, true);
+    renderProducts();
+  } catch (e) { toast(frErr(e)); }
+}
+
+async function dismissReport(r, quiet) {
+  try {
+    await deleteDoc(doc(db, "reports", r.id));
+    state.reports = state.reports.filter((x) => x.id !== r.id);
+    if (!quiet) { logAudit("CLASSER_SIGNALEMENT", r.id); toast("Signalement classé."); }
+    renderReports();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+/* --- COMPTES & BANS --- */
+function renderUsers() {
+  const labels = { scam: "Arnaque", harassment: "Harcèlement", fake: "Faux profil", forbidden: "Contenu interdit", other: "Autre" };
+  const box = $("usersList");
+  box.replaceChildren();
+
+  const groups = {};
+  for (const r of state.userReports) {
+    const tid = r.targetId || "inconnu";
+    if (!groups[tid]) groups[tid] = { id: tid, name: r.targetName || "", items: [] };
+    groups[tid].items.push(r);
+  }
+  for (const bid of state.bans) {
+    if (!groups[bid]) groups[bid] = { id: bid, name: "Compte banni", items: [] };
+  }
+
+  const list = Object.values(groups).sort((a, b) => b.items.length - a.items.length);
+  if (!list.length) { box.append(el("div", { class: "card muted" }, "Aucun compte signalé ou banni.")); return; }
+
+  for (const g of list) {
+    const reasons = {};
+    for (const r of g.items) reasons[r.reason || "other"] = (reasons[r.reason || "other"] || 0) + 1;
+    const isBanned = state.bans.has(g.id);
+    const isVerified = state.config.verified.includes(g.id);
+
+    box.append(el("div", { class: "card" }, el("div", { class: "row" },
+      el("div", { class: "info" },
+        el("div", { style: "font-weight:700" }, g.name || g.id),
+        el("div", { style: "margin:4px 0" },
+          isBanned ? el("span", { class: "tag bad" }, "BANNI") : "",
+          isVerified ? el("span", { class: "tag gold" }, "VÉRIFIÉ") : "",
+          ...Object.entries(reasons).map(([k, n]) => el("span", { class: "tag bad" }, `${labels[k] || k} × ${n}`))
+        ),
+        el("div", { class: "muted mono" }, `UID : ${g.id} • ${g.items.length} signalement(s)`)
+      ),
+      el("div", { class: "acts" },
+        el("button", { class: "gold sm", onclick: () => toggleVerified(g.id) }, isVerified ? "Retirer badge" : "Vérifier"),
+        isBanned
+          ? el("button", { class: "okbtn sm", onclick: () => unbanUid(g.id) }, "Lever le ban")
+          : el("button", { class: "warn sm", onclick: () => banUid(g.id, "modération") }, "Bannir"),
+        g.items.length ? el("button", { class: "alt sm", onclick: () => clearUserReports(g) }, "Classer") : ""
+      )
+    )));
+  }
+}
+
+async function banUid(uid, reason) {
+  const clean = (uid || "").trim();
+  if (!clean) return toast("Saisissez un UID valide.");
+  if (!confirm(`Bannir définitivement l’UID ${clean} ?`)) return;
+  try {
+    await setDoc(doc(db, "bans", clean), { createdAt: serverTimestamp(), reason: (reason || "modération").trim() });
+    state.bans.add(clean);
+    const seller = state.sellers.find((s) => s.id === clean);
+    if (seller && !seller.suspended) await toggleSuspendSeller(seller);
+    logAudit("BAN_COMPTE", `${clean} (${reason})`);
+    toast("Compte banni.");
+    renderUsers();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+async function unbanUid(uid) {
+  const clean = (uid || "").trim();
+  if (!clean) return;
+  try {
+    await deleteDoc(doc(db, "bans", clean));
+    state.bans.delete(clean);
+    logAudit("DEBAN_COMPTE", clean);
+    toast("Ban levé.");
+    renderUsers();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+async function clearUserReports(g) {
+  try {
+    const b = writeBatch(db);
+    for (const r of g.items) b.delete(doc(db, "userReports", r.id));
+    await b.commit();
+    state.userReports = state.userReports.filter((x) => x.targetId !== g.id);
+    logAudit("CLASSER_USER_REPORTS", `${g.id} (${g.items.length})`);
+    toast("Signalements de ce compte classés.");
+    renderUsers();
+    renderKpis();
+  } catch (e) { toast(frErr(e)); }
+}
+
+/* --- SYSTEME & CONFIG --- */
+function renderSystemMeta() {
+  $("cfgCounts").textContent = `verified=${state.config.verified.length}, blocked=${state.config.blocked.length}, bans=${state.bans.size}`;
+}
+
+$("cfgSave").onclick = async () => {
+  try {
+    const defCur = $("cfgDefaultCurrency").value;
+    const ann = $("cfgAnnouncement").value.trim();
+    await setDoc(doc(db, "config", "public"), {
+      defaultCurrency: defCur,
+      announcement: ann,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    state.config.defaultCurrency = defCur;
+    state.config.announcement = ann;
+    logAudit("MAJ_CONFIG_PUBLIC", `devise=${defCur}`);
+    toast("Configuration globale enregistrée.");
+  } catch (e) { toast(frErr(e)); }
+};
+
+/* --- NAVIGATION & AUTH --- */
+document.querySelectorAll(".tabs button").forEach((btn) => {
+  btn.onclick = () => {
+    state.activeTab = btn.dataset.tab;
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === btn));
+    for (const t of ["sellers", "catalog", "orders", "reports", "users", "system"]) {
+      $("tab-" + t).classList.toggle("hide", t !== state.activeTab);
+    }
+  };
+});
+
+for (const id of ["sSearch", "sCountry", "sCity", "sStatus"]) {
+  $(id).oninput = renderSellers;
+  $(id).onchange = renderSellers;
+}
+for (const id of ["pSearch", "pCountry", "pCity", "pPub"]) {
+  $(id).oninput = renderProducts;
+  $(id).onchange = renderProducts;
+}
+for (const id of ["oSearch", "oStatus"]) {
+  $(id).oninput = renderOrders;
+  $(id).onchange = renderOrders;
+}
+$("sExport").onclick = exportSellersJson;
+$("uBanAdd").onclick = () => { banUid($("uBanInput").value, $("uBanReason").value); $("uBanInput").value = ""; };
+$("uVerifyAdd").onclick = () => { const u = $("uBanInput").value.trim(); if (u) { toggleVerified(u); $("uBanInput").value = ""; } };
+$("reloadAll").onclick = async () => {
+  try { await loadAll(); logAudit("SYNCHRO_MANUELLE", "Données rechargées"); toast("Données synchronisées."); }
+  catch (e) { toast(frErr(e)); }
+};
+
+$("go").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (e) { $("loginErr").textContent = frErr(e); }
+};
+$("logout").onclick = () => signOut(auth);
+
+let idleTimer;
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    try { await signOut(auth); } catch (e) {}
+    location.reload();
+  }, 15 * 60 * 1000);
+}
+["click", "keydown", "touchstart", "scroll"].forEach((ev) => window.addEventListener(ev, resetIdle, { passive: true }));
+resetIdle();
+
+onAuthStateChanged(auth, async (u) => {
+  $("login").classList.toggle("hide", !!u);
+  $("logout").classList.toggle("hide", !u);
+  $("reloadAll").classList.toggle("hide", !u);
+  $("who").textContent = u ? `${u.email} • ${u.uid.slice(0, 8)}…` : "";
+  $("app").classList.add("hide");
+  $("denied").classList.add("hide");
+  if (!u) return;
+  try {
+    const adm = await getDoc(doc(db, "admins", u.uid));
+    if (!adm.exists()) {
+      $("myUid").textContent = u.uid;
+      $("denied").classList.remove("hide");
+      return;
+    }
+    await loadAll();
+    logAudit("CONNEXION_ADMIN", u.email || u.uid);
+    $("app").classList.remove("hide");
+  } catch (e) {
+    $("myUid").textContent = u.uid;
+    $("denied").classList.remove("hide");
+    toast(frErr(e));
+  }
+});
+window.__adminReady = true;
+</script>
+</body>
+</html>
