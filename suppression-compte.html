@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supprimer mon compte · Market Cost</title>
+<style>
+  :root { --paper:#F6F2EB; --card:#FFFCF7; --ink:#2B2622; --soft:#6E655C; --line:#E3DACD; --accent:#B4472B; --red:#A63A2B; --green:#2F6F4F; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:34px 20px 60px; }
+  h1 { font:700 28px Georgia,serif; margin:0 0 6px; }
+  h2 { font:700 19px Georgia,serif; margin:26px 0 8px; }
+  p, li { color:#3A332D; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:20px; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; padding:11px 16px; border-radius:12px; width:100%; margin-top:10px; }
+  button.main { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { background:var(--red); border-color:var(--red); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=email], input[type=password], input[type=text] { font:inherit; width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; margin-top:6px; }
+  label { display:block; font-size:14px; color:var(--soft); margin-top:12px; }
+  .hide { display:none; } .err { color:var(--red); min-height:20px; font-size:14px; margin-top:8px; }
+  .or { text-align:center; color:var(--soft); font-size:14px; margin:14px 0 4px; }
+  #log { white-space:pre-line; font-size:14px; color:var(--soft); margin-top:14px; }
+  .small { font-size:13px; color:var(--soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Supprimer mon compte Market Cost</h1>
+  <p>Cette page vous permet de supprimer votre compte et vos données, même si vous n’avez plus l’application. Connectez-vous d’abord avec le compte que vous voulez supprimer.</p>
+
+  <h2>Ce qui sera supprimé</h2>
+  <ul>
+    <li>Votre compte de connexion (Google ou e-mail).</li>
+    <li>Votre profil, votre photo et la fiche de votre boutique.</li>
+    <li>Tous vos produits publiés.</li>
+    <li>Vos conversations et vos messages.</li>
+    <li>Votre sauvegarde en ligne et vos avis.</li>
+    <li>Vos commandes terminées, refusées ou annulées.</li>
+  </ul>
+  <h2>Ce qui peut subsister</h2>
+  <p>Les commandes encore en cours restent visibles de l’autre partie jusqu’à leur clôture. Les signalements envoyés pour la sécurité de la plateforme peuvent être conservés sans vos informations personnelles.</p>
+
+  <div id="step1" class="card">
+    <button id="btnGoogle" class="main">Continuer avec Google</button>
+    <div class="or">ou avec une adresse e-mail</div>
+    <label for="mail">Adresse e-mail</label><input id="mail" type="email" autocomplete="username">
+    <label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password">
+    <button id="btnMail">Se connecter</button>
+    <div id="err1" class="err"></div>
+  </div>
+
+  <div id="step2" class="card hide">
+    <p>Compte connecté : <b id="who"></b></p>
+    <label><input id="chk" type="checkbox"> Je comprends que cette suppression est définitive.</label>
+    <label for="word">Pour confirmer, tapez SUPPRIMER</label><input id="word" type="text" autocomplete="off">
+    <button id="btnDelete" class="danger" disabled>Supprimer définitivement mon compte</button>
+    <button id="btnCancel">Annuler et me déconnecter</button>
+    <div id="log"></div>
+    <div id="err2" class="err"></div>
+  </div>
+  <p class="small" style="margin-top:22px">Besoin d’aide ? Dans l’application : Paramètres, puis « Contacter le support ».</p>
+</div>
+
+<script type="module">
+const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+const { initializeApp } = await import(SDK + "firebase-app.js");
+const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser } = await import(SDK + "firebase-auth.js");
+const { getFirestore, collection, doc, getDocs, deleteDoc, query, where, limit, writeBatch } = await import(SDK + "firebase-firestore.js");
+const app = initializeApp({
+  apiKey: "AIzaSyD17MW0JyHaubzE1SJ3OJ-zRAuv39sqeMg", authDomain: "market-cost-kotlin.firebaseapp.com", projectId: "market-cost-kotlin",
+  storageBucket: "market-cost-kotlin.firebasestorage.app", messagingSenderId: "541922536834", appId: "1:541922536834:web:b60bf369142a4e6540739b"
+});
+const auth = getAuth(app); const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+function fr(e) {
+  const c = (e && e.code) || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "E-mail ou mot de passe incorrect.";
+  if (c.includes("popup-closed")) return "Connexion annulée.";
+  if (c.includes("popup-blocked")) return "La fenêtre Google a été bloquée par le navigateur.";
+  if (c.includes("unauthorized-domain")) return "Ce site n’est pas autorisé par Firebase (domaines autorisés).";
+  if (c.includes("network")) return "Pas de connexion Internet.";
+  if (c.includes("requires-recent-login")) return "Reconnectez-vous puis réessayez.";
+  return (e && e.message) || "Une erreur est survenue.";
+}
+$("btnGoogle").onclick = async () => { $("err1").textContent = ""; try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $("err1").textContent = fr(e); } };
+$("btnMail").onclick = async () => { $("err1").textContent = ""; try { await signInWithEmailAndPassword(auth, $("mail").value.trim(), $("pass").value); } catch (e) { $("err1").textContent = fr(e); } };
+$("btnCancel").onclick = () => signOut(auth);
+onAuthStateChanged(auth, (u) => {
+  $("step1").classList.toggle("hide", !!u); $("step2").classList.toggle("hide", !u);
+  $("who").textContent = u ? (u.email || "compte sans e-mail") : ""; $("log").textContent = ""; $("err2").textContent = "";
+});
+function ready() { $("btnDelete").disabled = !($("chk").checked && $("word").value.trim().toUpperCase() === "SUPPRIMER"); }
+$("chk").onchange = ready; $("word").oninput = ready;
+async function batchDelete(refs) { for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach((r) => b.delete(r)); await b.commit(); } }
+$("btnDelete").onclick = async () => {
+  const u = auth.currentUser; if (!u) return;
+  $("btnDelete").disabled = true; $("err2").textContent = "";
+  const uid = u.uid; const log = $("log");
+  const step = async (name, fn) => { try { const r = await fn(); log.textContent += "\n✔ " + name + (r ? " " + r : ""); } catch (e) { log.textContent += "\n✖ " + name + " : " + fr(e); } };
+  log.textContent = "Suppression en cours, ne fermez pas cette page…";
+  await step("Produits", async () => { const s = await getDocs(query(collection(db, "products"), where("sellerId", "==", uid), limit(500))); await batchDelete(s.docs.map((d) => d.ref)); });
+  await step("Conversations", async () => {
+    for (const f of ["customerId", "sellerId"]) {
+      const cs = await getDocs(query(collection(db, "chats"), where(f, "==", uid), limit(300)));
+      for (const c of cs.docs) { const ms = await getDocs(query(collection(c.ref, "messages"), limit(500))); await batchDelete(ms.docs.map((m) => m.ref)); await deleteDoc(c.ref); }
+    }
+  });
+  await step("Commandes terminées", async () => {
+    let kept = 0;
+    for (const f of ["customerId", "sellerId"]) {
+      const s = await getDocs(query(collection(db, "orders"), where(f, "==", uid), limit(500)));
+      const done = s.docs.filter((d) => ["completed", "cancelled", "rejected"].includes(d.data().status));
+      kept += s.docs.length - done.length; await batchDelete(done.map((d) => d.ref));
+    }
+    return kept ? "(" + kept + " commande(s) en cours conservée(s))" : "";
+  });
+  await step("Avis", async () => { const s = await getDocs(query(collection(db, "reviews"), where("customerId", "==", uid), limit(500))); await batchDelete(s.docs.map((d) => d.ref)); });
+  await step("Sauvegarde en ligne", async () => { const ps = await getDocs(query(collection(db, "backups", uid, "parts"), limit(100))); await batchDelete(ps.docs.map((d) => d.ref)); await deleteDoc(doc(db, "backups", uid)); });
+  await step("Profil et boutique", async () => { await deleteDoc(doc(db, "profiles", uid)); await deleteDoc(doc(db, "sellers", uid)); });
+  try { await deleteUser(u); log.textContent += "\n✔ Compte supprimé."; $("err2").style.color = "#2F6F4F"; $("err2").textContent = "Votre compte Market Cost a été supprimé. Merci d’avoir utilisé Market Cost."; $("btnCancel").style.display = "none"; }
+  catch (e) { $("err2").textContent = "Les données ont été supprimées mais pas le compte de connexion : " + fr(e); $("btnDelete").disabled = false; }
+};
+</script>
+</body>
+</html>
